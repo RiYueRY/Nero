@@ -1,13 +1,13 @@
 package com.selume.nero.game.gui.hud;
 
 import com.selume.nero.Nero;
-import com.selume.nero.game.module.Category; // 补全导入
+import com.selume.nero.game.module.Category;
 import com.selume.nero.game.module.Module;
-import com.selume.nero.game.module.impl.client.ClickGuiModule;
-import com.selume.nero.game.module.impl.client.HUD;
+import com.selume.nero.game.module.impl.client.*;
+import com.selume.nero.manager.NotificationManager;
+import com.selume.nero.util.render.RenderUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,43 +18,76 @@ public class HudRenderer {
     public static void render(DrawContext context) {
         ClickGuiModule guiMod = Nero.INSTANCE.moduleManager.getModule(ClickGuiModule.class);
         HUD hudMod = Nero.INSTANCE.moduleManager.getModule(HUD.class);
-        
         if (guiMod == null || hudMod == null || !hudMod.isEnabled()) return;
 
         int accent = guiMod.getAccentColor();
 
-        // 1. 绘制 Watermark
+        // 1. Watermark
         if (hudMod.watermark.getValue()) {
-            String title = "Nero §f1.21.1";
-            context.drawTextWithShadow(mc.textRenderer, title, 4, 4, accent);
+            context.drawTextWithShadow(mc.textRenderer, "Nero §f1.21.1", 4, 4, accent);
         }
 
-        // 2. 绘制 ArrayList
+        // 2. ArrayList
         if (hudMod.arrayList.getValue()) {
             renderArrayList(context, accent);
         }
+
+        // 3. Notifications
+        renderNotifications(context, guiMod);
     }
 
     private static void renderArrayList(DrawContext context, int accent) {
         List<Module> activeModules = Nero.INSTANCE.moduleManager.getModules().stream()
                 .filter(Module::isEnabled)
-                .filter(m -> m.getCategory() != Category.CLIENT) // 现在可以正确识别了
+                .filter(m -> m.getCategory() != Category.CLIENT)
                 .sorted(Comparator.comparingInt((Module m) -> mc.textRenderer.getWidth(m.getName())).reversed())
                 .collect(Collectors.toList());
 
         int yOffset = 4;
-        int screenWidth = mc.getWindow().getScaledWidth();
+        int sw = mc.getWindow().getScaledWidth();
 
         for (Module m : activeModules) {
-            String name = m.getName();
-            int textWidth = mc.textRenderer.getWidth(name);
-            int x = screenWidth - textWidth - 6;
+            int tw = mc.textRenderer.getWidth(m.getName());
+            context.fill(sw - tw - 6, yOffset - 1, sw, yOffset + 10, 0x90000000);
+            context.fill(sw - 1, yOffset - 1, sw, yOffset + 10, accent);
+            context.drawTextWithShadow(mc.textRenderer, m.getName(), sw - tw - 4, yOffset, accent);
+            yOffset += 11;
+        }
+    }
 
-            context.fill(x - 2, yOffset - 1, screenWidth, yOffset + mc.textRenderer.fontHeight + 1, 0x90000000);
-            context.fill(screenWidth - 1, yOffset - 1, screenWidth, yOffset + mc.textRenderer.fontHeight + 1, accent);
-            context.drawTextWithShadow(mc.textRenderer, name, x, yOffset, accent);
+    private static void renderNotifications(DrawContext context, ClickGuiModule guiMod) {
+        Notification notifMod = Nero.INSTANCE.moduleManager.getModule(Notification.class);
+        if (notifMod == null || !notifMod.isEnabled()) return;
 
-            yOffset += mc.textRenderer.fontHeight + 2;
+        Nero.INSTANCE.notificationManager.update();
+        int sw = mc.getWindow().getScaledWidth();
+        int sh = mc.getWindow().getScaledHeight();
+        int y = sh - 40;
+
+        for (NotificationManager.NotificationInstance n : Nero.INSTANCE.notificationManager.getNotifications()) {
+            double anim = n.getAnimProgress();
+            if (anim <= 0) continue;
+
+            float xOffset = (float) ((1.0 - anim) * 180);
+            int width = 140;
+            int height = 28;
+            float x = sw - width - 10 + xOffset;
+
+            // HTML 风格阴影与圆角
+            RenderUtils.drawShadow(context, x, y, width, height, 6, 30);
+            RenderUtils.drawRoundedRect(context, x, y, width, height, 6, 0xE60F0F0F);
+
+            int typeColor = (n.type == NotificationManager.Type.ENABLE) ? guiMod.getAccentColor() : 0xFFFF4444;
+            RenderUtils.drawRoundedRect(context, x + 4, y + 6, 2, height - 12, 1, typeColor);
+
+            context.drawText(mc.textRenderer, n.title, (int)x + 12, y + 5, 0xFFFFFFFF, false);
+            context.drawText(mc.textRenderer, "§7" + n.message, (int)x + 12, y + 16, 0xFFaaaaaa, false);
+
+            long elapsed = System.currentTimeMillis() - n.start;
+            float progress = Math.max(0, 1.0f - (elapsed / (float) n.duration));
+            RenderUtils.drawRoundedRect(context, x + 10, y + height - 3, (width - 20) * progress, 1, 0.5f, typeColor);
+
+            y -= (height + 6) * anim;
         }
     }
 }

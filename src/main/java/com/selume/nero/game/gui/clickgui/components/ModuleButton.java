@@ -7,13 +7,12 @@ import com.selume.nero.game.setting.Setting;
 import com.selume.nero.game.setting.impl.*;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-
 import java.util.ArrayList;
 import java.util.List;
 
 public class ModuleButton {
     private final Module module;
-    private final int height = 14; 
+    private final int height = 14;
     private final List<SettingComponent> components = new ArrayList<>();
     private int lastRenderY;
 
@@ -37,27 +36,22 @@ public class ModuleButton {
         int alpha = (guiMod != null) ? guiMod.alpha.getValue().intValue() : 200;
         int accent = (guiMod != null) ? guiMod.getAccentColor() : 0xFF00D4FF;
 
-        // 1. 背景绘制 (开启时哑光主色，关闭时深色)
-        int bgColor = module.isEnabled() ? (alpha << 24 | (accent & 0xFFFFFF)) : (alpha << 24 | 0x0F0F0F);
-        context.fill(x, y, x + width, y + height, bgColor);
+        int color = module.isEnabled() ? (alpha << 24 | (accent & 0xFFFFFF)) : (alpha << 24 | 0x121212);
+        context.fill(x, y, x + width, y + height, color);
 
-        // 2. 悬停反馈 (极其细微的提亮)
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY < y + height) {
-            context.fill(x, y, x + width, y + height, 0x15FFFFFF);
+            context.fill(x, y, x + width, y + height, 0x25FFFFFF);
         }
 
-        // 3. 文字 (白色/浅灰色)
-        int textColor = module.isEnabled() ? 0xFFFFFFFF : 0xFF909090;
+        int textColor = module.isEnabled() ? 0xFFFFFFFF : 0xFFBBBBBB;
         context.drawText(MinecraftClient.getInstance().textRenderer, module.getName(), x + 5, y + 3, textColor, false);
 
-        // 4. 展开设置 (Mio 风格垂直嵌套)
         if (module.expanded) {
             int currentY = y + height;
             for (SettingComponent sc : components) {
                 sc.render(context, x, currentY, width, mouseX, mouseY);
                 currentY += sc.getHeight();
             }
-            // Alien 风格侧边引导线 (紧贴左侧边缘)
             context.fill(x, y + height, x + 1, currentY, accent);
         }
     }
@@ -76,10 +70,10 @@ public class ModuleButton {
     }
 
     public void mouseReleased() {
-        components.forEach(sc -> {
-            if (sc instanceof NumberSlider) ((NumberSlider) sc).mouseReleased();
-            if (sc instanceof ColorPickerComponent) ((ColorPickerComponent) sc).mouseReleased();
-        });
+        // 现在基类有了这个方法，forEach 调用将不再报错
+        for (SettingComponent sc : components) {
+            sc.mouseReleased();
+        }
     }
 
     public int getHeight() { return height; }

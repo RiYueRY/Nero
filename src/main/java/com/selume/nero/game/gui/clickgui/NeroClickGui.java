@@ -1,13 +1,10 @@
 package com.selume.nero.game.gui.clickgui;
 
 import com.selume.nero.Nero;
-import com.selume.nero.game.gui.clickgui.components.ModuleButton;
-import com.selume.nero.game.gui.clickgui.components.NumberSlider;
-import com.selume.nero.game.gui.clickgui.components.SettingComponent;
+import com.selume.nero.game.gui.clickgui.components.*;
 import com.selume.nero.game.module.Category;
 import com.selume.nero.game.module.Module;
 import com.selume.nero.game.module.impl.client.ClickGuiModule;
-import com.selume.nero.game.module.impl.client.HUD;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -44,8 +41,8 @@ public class NeroClickGui extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
-        for (Frame frame : frames) {
-            for (ModuleButton mb : frame.getButtons()) {
+        for (Frame f : frames) {
+            for (ModuleButton mb : f.getButtons()) {
                 if (mb.getModule().expanded) {
                     for (SettingComponent sc : mb.getComponents()) {
                         if (sc instanceof NumberSlider && ((NumberSlider) sc).typing) {
@@ -61,8 +58,9 @@ public class NeroClickGui extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        for (Frame frame : frames) {
-            for (ModuleButton mb : frame.getButtons()) {
+        // 1. 处理数值输入劫持
+        for (Frame f : frames) {
+            for (ModuleButton mb : f.getButtons()) {
                 if (mb.getModule().expanded) {
                     for (SettingComponent sc : mb.getComponents()) {
                         if (sc instanceof NumberSlider && ((NumberSlider) sc).typing) {
@@ -74,6 +72,7 @@ public class NeroClickGui extends Screen {
             }
         }
 
+        // 2. 处理按键绑定劫持
         for (Module m : Nero.INSTANCE.moduleManager.getModules()) {
             if (m.binding) {
                 if (keyCode == GLFW.GLFW_KEY_ESCAPE || keyCode == GLFW.GLFW_KEY_DELETE) m.setKey(-1);
@@ -84,6 +83,7 @@ public class NeroClickGui extends Screen {
             }
         }
 
+        // 3. 关闭逻辑 (时间锁保护)
         if (System.currentTimeMillis() - openTime > 200) {
             ClickGuiModule guiMod = Nero.INSTANCE.moduleManager.getModule(ClickGuiModule.class);
             if (keyCode == GLFW.GLFW_KEY_ESCAPE || (guiMod != null && keyCode == guiMod.getKey())) {
@@ -98,30 +98,6 @@ public class NeroClickGui extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         context.fill(0, 0, this.width, this.height, 0x44000000);
         for (Frame frame : frames) frame.render(context, mouseX, mouseY);
-
-        // --- 修复点：改从 HUD 模块读取 tooltips 开关 ---
-        HUD hudMod = Nero.INSTANCE.moduleManager.getModule(HUD.class);
-        if (hudMod != null && hudMod.isEnabled() && hudMod.tooltips.getValue()) {
-            renderTooltips(context, mouseX, mouseY);
-        }
-    }
-
-    private void renderTooltips(DrawContext context, int mouseX, int mouseY) {
-        for (Frame frame : frames) {
-            if (frame.collapsed) continue;
-            for (ModuleButton mb : frame.getButtons()) {
-                if (mouseX >= frame.x && mouseX <= frame.x + frame.width && 
-                    mouseY >= mb.getLastRenderY() && mouseY < mb.getLastRenderY() + 14) {
-                    
-                    String desc = mb.getModule().getDescription();
-                    if (desc != null && !desc.isEmpty()) {
-                        int tw = textRenderer.getWidth(desc);
-                        context.fill(mouseX + 8, mouseY + 8, mouseX + tw + 14, mouseY + 22, 0xFF000000);
-                        context.drawText(textRenderer, desc, mouseX + 11, mouseY + 11, 0xFFFFFFFF, false);
-                    }
-                }
-            }
-        }
     }
 
     @Override

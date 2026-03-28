@@ -23,7 +23,11 @@ public class Frame {
     public Frame(Category category, int x, int y) {
         this.category = category;
         this.x = x; this.y = y;
-        Nero.INSTANCE.moduleManager.getModulesByCategory(category).forEach(m -> buttons.add(new ModuleButton(m)));
+        
+        List<Module> mods = Nero.INSTANCE.moduleManager.getModulesByCategory(category);
+        for (Module m : mods) {
+            buttons.add(new ModuleButton(m));
+        }
     }
 
     public void render(DrawContext context, int mouseX, int mouseY) {
@@ -35,38 +39,29 @@ public class Frame {
         ClickGuiModule guiMod = Nero.INSTANCE.moduleManager.getModule(ClickGuiModule.class);
         int themeColor = (guiMod != null) ? guiMod.getAccentColor() : 0xFF00D4FF;
 
-        // 1. 计算内容总高度
         int contentHeight = 0;
         if (!collapsed) {
-            for (ModuleButton b : buttons) {
-                contentHeight += b.getTotalHeight();
-            }
+            for (ModuleButton b : buttons) contentHeight += b.getTotalHeight();
         }
 
-        // 2. 绘制整体外边框 (Future 风格的 1px 锐利边框)
-        // 边框包裹 标题栏 + 内容区
+        // 绘制整体边框 (Future 风格)
         context.fill(x - 1, y - 1, x + width + 1, y + headerHeight + contentHeight, 0xFF222222);
+        context.fill(x, y, x + width, y + headerHeight + contentHeight, 0xFF101010);
 
-        // 3. 绘制标题栏 (纯黑背景 + 底部高亮线)
-        context.fill(x, y, x + width, y + headerHeight, 0xFF050505);
+        // 标题栏
+        context.fill(x, y, x + width, y + headerHeight, 0xFF080808);
         context.fill(x, y + headerHeight - 1, x + width, y + headerHeight, themeColor);
         
         String headText = "[" + (collapsed ? "+" : "-") + "] " + category.getName();
         context.drawText(MinecraftClient.getInstance().textRenderer, headText, x + 4, y + 5, 0xFFFFFFFF, false);
 
-        // 4. 渲染模块 (无缝排列)
         if (!collapsed) {
             int currentY = y + headerHeight;
-            for (int i = 0; i < buttons.size(); i++) {
-                ModuleButton button = buttons.get(i);
+            for (ModuleButton button : buttons) {
+                // --- 核心修复：同步坐标 ---
                 button.setLastRenderY(currentY);
                 button.render(context, x, currentY, width, mouseX, mouseY);
                 currentY += button.getTotalHeight();
-
-                // 模块间的极细分割线
-                if (i < buttons.size() - 1) {
-                    context.fill(x, currentY - 1, x + width, currentY, 0xFF151515);
-                }
             }
         }
     }

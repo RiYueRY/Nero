@@ -21,13 +21,17 @@ public class Checkbox extends SettingComponent {
         int accent = guiMod.getAccentColor();
         int alpha = guiMod.alpha.getValue().intValue();
 
-        // 哑光背景：开启时色值稍深，形成层级感
+        // 哑光背景颜色逻辑
         int bgColor = boolSetting.getValue() ? ((alpha / 2) << 24 | (accent & 0xFFFFFF)) : 0x00000000;
         
-        // 设置项背景稍深于模块
-        context.fill(x, y, x + width, y + height, 0xAA080808);
+        context.fill(x, y, x + width, y + height, 0xAA080808); // 基础底色
         if (boolSetting.getValue()) {
-            context.fill(x, y, x + width, y + height, bgColor);
+            context.fill(x, y, x + width, y + height, bgColor); // 开启高亮
+        }
+
+        // 悬停反馈
+        if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY < y + height) {
+            context.fill(x, y, x + width, y + height, 0x15FFFFFF);
         }
 
         int textColor = boolSetting.getValue() ? 0xFFFFFFFF : 0xFF707070;

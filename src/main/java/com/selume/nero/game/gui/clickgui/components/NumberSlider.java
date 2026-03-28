@@ -9,7 +9,7 @@ public class NumberSlider extends SettingComponent {
     private final NumberSetting numSetting;
     private boolean dragging = false;
     
-    // 输入模式相关
+    // 输入模式逻辑
     public boolean typing = false;
     private String inputBuffer = "";
 
@@ -21,21 +21,28 @@ public class NumberSlider extends SettingComponent {
     @Override
     public void render(DrawContext context, int x, int y, int width, int mouseX, int mouseY) {
         this.x = x; this.y = y; this.width = width;
+        
+        // 背景
         context.fill(x, y, x + width, y + height, 0x99050505);
 
         if (typing) {
-            // 输入模式：高亮显示
+            // 输入模式：高亮边框和光标显示
             context.fill(x, y, x + width, y + height, 0x44FFFFFF);
-            context.drawText(mc.textRenderer, numSetting.getName() + ": " + inputBuffer + "_", x + 10, y + 2, 0xFF00D4FF, false);
+            String display = inputBuffer + "_";
+            context.drawText(mc.textRenderer, numSetting.getName() + ": " + display, x + 10, y + 2, 0xFF00D4FF, false);
         } else {
-            // 普通拖拽模式
+            // 拖拽逻辑
             if (dragging) {
                 double diff = Math.min(width, Math.max(0, mouseX - x));
                 double newValue = numSetting.getMin() + (diff / width) * (numSetting.getMax() - numSetting.getMin());
                 numSetting.setValue(newValue);
             }
+            
+            // 绘制滑动条进度
             double renderWidth = width * (numSetting.getValue() - numSetting.getMin()) / (numSetting.getMax() - numSetting.getMin());
             context.fill(x, y, (int)(x + renderWidth), y + height, 0x7700D4FF);
+            
+            // 绘制文字
             context.drawText(mc.textRenderer, numSetting.getName() + ": " + numSetting.getPrecisionValue(), x + 10, y + 2, 0xFFFFFFFF, false);
         }
     }
@@ -43,14 +50,13 @@ public class NumberSlider extends SettingComponent {
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {
         if (mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY <= y + height) {
-            if (button == 0) {
+            if (button == 0) { // 左键拖动
                 dragging = true;
                 typing = false;
-            } else if (button == 1) {
-                // 右键进入 Typing 模式
+            } else if (button == 1) { // 右键输入
                 typing = true;
                 dragging = false;
-                inputBuffer = "";
+                inputBuffer = ""; // 清空并准备输入
             }
         } else {
             if (typing) applyInput();
@@ -58,17 +64,24 @@ public class NumberSlider extends SettingComponent {
         }
     }
 
+    // 由 NeroClickGui 转发字符输入
     public void onCharTyped(char codePoint) {
         if (typing && (Character.isDigit(codePoint) || codePoint == '.' || codePoint == '-')) {
             inputBuffer += codePoint;
         }
     }
 
+    // 由 NeroClickGui 转发功能按键
     public void onKeyPressed(int key) {
         if (typing) {
-            if (key == GLFW.GLFW_KEY_BACKSPACE && !inputBuffer.isEmpty()) inputBuffer = inputBuffer.substring(0, inputBuffer.length() - 1);
-            else if (key == GLFW.GLFW_KEY_ENTER) { applyInput(); typing = false; }
-            else if (key == GLFW.GLFW_KEY_ESCAPE) typing = false;
+            if (key == GLFW.GLFW_KEY_BACKSPACE && !inputBuffer.isEmpty()) {
+                inputBuffer = inputBuffer.substring(0, inputBuffer.length() - 1);
+            } else if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                applyInput();
+                typing = false;
+            } else if (key == GLFW.GLFW_KEY_ESCAPE) {
+                typing = false;
+            }
         }
     }
 
@@ -80,5 +93,6 @@ public class NumberSlider extends SettingComponent {
         } catch (Exception ignored) {}
     }
 
+    @Override
     public void mouseReleased() { dragging = false; }
 }

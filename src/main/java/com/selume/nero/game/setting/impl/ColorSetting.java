@@ -1,5 +1,7 @@
 package com.selume.nero.game.setting.impl;
 
+import com.selume.nero.Nero;
+import com.selume.nero.game.module.impl.client.ClickGuiModule;
 import com.selume.nero.game.setting.Setting;
 import java.awt.Color;
 
@@ -17,18 +19,25 @@ public class ColorSetting extends Setting<Integer> {
         this.alpha = defaultColor.getAlpha() / 255f;
     }
 
-    public int getRGB() {
+    @Override
+    public Integer getValue() {
         if (rainbow) {
-            // 彩虹算法：根据系统时间动态计算色相
-            float h = (System.currentTimeMillis() % (int)(10000 / rainbowSpeed)) / (10000 / rainbowSpeed);
+            ClickGuiModule guiMod = Nero.INSTANCE.moduleManager.getModule(ClickGuiModule.class);
+            // 这里的逻辑对应 ClickGuiModule 中的 rainbowSpeed 变量
+            float speed = (guiMod != null) ? guiMod.rainbowSpeed.getValue().floatValue() : this.rainbowSpeed;
+            float h = (System.currentTimeMillis() % (int)(10000 / speed)) / (10000 / speed);
             return Color.HSBtoRGB(h, 0.8f, 1.0f);
         }
+        return getRGB();
+    }
+
+    // --- 核心修复：添加 ClickGuiModule 需要调用的 getRGB 方法 ---
+    public int getRGB() {
         int rgb = Color.HSBtoRGB(hue, saturation, brightness);
         int a = (int) (alpha * 255);
         return (a << 24) | (rgb & 0xFFFFFF);
     }
 
-    // Alien 调色盘交互接口
     public float getHue() { return hue; }
     public void setHue(float h) { this.hue = h; }
     public float getSaturation() { return saturation; }
@@ -39,5 +48,6 @@ public class ColorSetting extends Setting<Integer> {
     public void setAlpha(float a) { this.alpha = a; }
     public boolean isRainbow() { return rainbow; }
     public void setRainbow(boolean rainbow) { this.rainbow = rainbow; }
+    public float getRainbowSpeed() { return rainbowSpeed; }
     public void setRainbowSpeed(float speed) { this.rainbowSpeed = speed; }
 }
