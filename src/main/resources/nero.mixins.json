@@ -1,0 +1,17 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.selume.nero.core.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+  ],
+	"client": [
+    	"MixinKeyboard",
+    	"MixinMinecraftClient",
+    	"MixinLightmapTextureManager",
+    	"MixinInGameHud"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
